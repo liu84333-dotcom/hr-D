@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>CEO vs HR 人力决策模拟器</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue',sans-serif;background:#f5f4f0;color:#1a1a18;font-size:15px}
+.header{background:#fff;border-bottom:1px solid #e8e6e0;padding:16px 20px;position:sticky;top:0;z-index:100}
+.header h1{font-size:16px;font-weight:600;color:#1a1a18}
+.header p{font-size:12px;color:#888;margin-top:2px}
+.container{padding:16px;max-width:480px;margin:0 auto}
+
+/* VS Cards */
+.versus{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;align-items:start}
+.side{border-radius:14px;padding:14px;border:1px solid transparent}
+.side-ceo{background:#fff5f5;border-color:#fcc}
+.side-hr{background:#f0f6ff;border-color:#c0d8f8}
+.side-badge{display:inline-block;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;margin-bottom:8px}
+.badge-ceo{background:#ffe0e0;color:#c0392b}
+.badge-hr{background:#daeeff;color:#1a5fa8}
+.side-claim{font-size:11px;color:#666;line-height:1.6;margin-bottom:10px;font-style:italic}
+.sc{margin-bottom:10px}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.sn{font-size:11px;color:#888}
+.sv{font-size:16px;font-weight:700;color:#1a1a18}
+.su{font-size:10px;color:#aaa;margin-left:1px}
+input[type=range]{width:100%;height:4px;accent-color:#555;cursor:pointer}
+
+/* Base params */
+.base-card{background:#fff;border-radius:14px;padding:14px;margin-bottom:16px;border:1px solid #e8e6e0}
+.section-label{font-size:11px;font-weight:600;color:#aaa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.base-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Verdict */
+.verdict{border-radius:12px;padding:13px 15px;margin-bottom:16px;border:1px solid transparent}
+.v-ceo{background:#fff0ef;border-color:#f5c0bc;color:#8b1a1a}
+.v-hr{background:#eef5ff;border-color:#b8d4f8;color:#0c3f82}
+.v-tie{background:#f5f5f0;border-color:#ddd;color:#333}
+.v-warn{background:#fff9e6;border-color:#f5dfa0;color:#7a5200}
+.v-title{font-size:13px;font-weight:600;margin-bottom:4px}
+.v-body{font-size:12px;line-height:1.7}
+
+/* Metrics row */
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:16px}
+.mc{background:#fff;border-radius:12px;padding:12px;border:1px solid #e8e6e0}
+.mc.highlight-ceo{border-color:#f5b5b0;background:#fff8f8}
+.mc.highlight-hr{border-color:#a8c8f5;background:#f5f9ff}
+.ml{font-size:10px;color:#999;margin-bottom:3px}
+.mv{font-size:18px;font-weight:700}
+.ms{font-size:9px;color:#bbb;margin-top:1px}
+
+/* Tabs */
+.tabs{display:flex;background:#fff;border-radius:12px;padding:4px;margin-bottom:14px;border:1px solid #e8e6e0;gap:4px}
+.tab{flex:1;text-align:center;font-size:12px;padding:8px 4px;border-radius:8px;cursor:pointer;color:#888;font-weight:500;transition:all .2s}
+.tab.on{background:#1a1a18;color:#fff}
+.panel{display:none}.panel.on{display:block}
+
+/* KPI Table */
+.kpi-wrap{background:#fff;border-radius:14px;padding:14px;border:1px solid #e8e6e0;margin-bottom:12px;overflow-x:auto}
+.kpi-table{width:100%;border-collapse:collapse;font-size:12px;min-width:300px}
+.kpi-table th{font-size:10px;font-weight:600;color:#aaa;text-transform:uppercase;letter-spacing:.04em;padding:0 6px 8px;border-bottom:1px solid #eee;white-space:nowrap}
+.kpi-table th:first-child{text-align:left}
+.kpi-table th:not(:first-child){text-align:right}
+.kpi-table td{padding:8px 6px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+.kpi-table td:first-child{color:#666;font-size:11px}
+.kpi-table td:not(:first-child){text-align:right;font-weight:600}
+.kpi-table tr:last-child td{border-bottom:none}
+.pill{font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;white-space:nowrap}
+.pill-ok{background:#e4f5d8;color:#2d6b10}
+.pill-warn{background:#fff3cc;color:#7a5200}
+.pill-bad{background:#ffe8e8;color:#a01515}
+
+/* Chart bars */
+.bar-chart{background:#fff;border-radius:14px;padding:14px;border:1px solid #e8e6e0;margin-bottom:12px}
+.bar-row{margin-bottom:12px}
+.bar-label{display:flex;justify-content:space-between;font-size:11px;color:#666;margin-bottom:4px}
+.bar-track{background:#f0f0ee;border-radius:4px;height:10px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .4s ease}
+.util-legend{display:flex;gap:12px;margin-top:8px;flex-wrap:wrap}
+.ul-item{display:flex;align-items:center;gap:4px;font-size:10px;color:#888}
+.ul-dot{width:8px;height:8px;border-radius:50%}
+
+/* Conclusion */
+.conclusion-card{background:#fff;border-radius:14px;padding:14px;border:1px solid #e8e6e0;margin-bottom:12px}
+.c-title{font-size:10px;font-weight:600;color:#aaa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.c-row{display:flex;gap:8px;margin-bottom:10px;align-items:flex-start}
+.c-icon{flex-shrink:0;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;margin-top:1px}
+.icon-ceo{background:#ffe0e0;color:#c0392b}
+.icon-hr{background:#daeeff;color:#1a5fa8}
+.icon-both{background:#e4f5d8;color:#2d6b10}
+.c-content{font-size:12px;color:#555;line-height:1.7;flex:1}
+.c-label{font-weight:600;color:#1a1a18}
+
+/* Profit bars */
+.profit-compare{background:#fff;border-radius:14px;padding:14px;border:1px solid #e8e6e0;margin-bottom:12px}
+.pc-row{margin-bottom:10px}
+.pc-label{display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px}
+.pc-name{color:#666}
+.pc-val{font-weight:600}
+.pc-track{background:#f0f0ee;border-radius:4px;height:12px;overflow:visible;position:relative}
+.pc-fill{height:100%;border-radius:4px;transition:width .4s ease;min-width:2px}
+.zero-line{position:absolute;top:-2px;bottom:-2px;width:1px;background:#ccc}
+
+/* Waterfall */
+.waterfall{background:#fff;border-radius:14px;padding:14px;border:1px solid #e8e6e0;margin-bottom:12px}
+.wf-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px}
+.wf-label{width:90px;color:#666;flex-shrink:0;font-size:11px}
+.wf-bar-wrap{flex:1;position:relative;height:20px}
+.wf-bar{height:100%;border-radius:3px;position:absolute;display:flex;align-items:center;justify-content:flex-end;padding-right:4px;font-size:10px;font-weight:600;color:#fff;min-width:20px;white-space:nowrap;transition:width .4s,left .4s}
+
+/* Task card */
+.task-card{background:linear-gradient(135deg,#1a1a18 0%,#333 100%);border-radius:14px;padding:16px;color:#fff;margin-bottom:12px}
+.task-title{font-size:13px;font-weight:600;margin-bottom:8px;color:#fff}
+.task-item{font-size:12px;line-height:1.8;color:#ccc;padding-left:12px;position:relative}
+.task-item::before{content:'→';position:absolute;left:0;color:#888}
+.task-submit{margin-top:12px;background:#fff;color:#1a1a18;border:none;border-radius:8px;padding:10px 16px;font-size:12px;font-weight:600;width:100%;cursor:pointer;font-family:inherit}
+
+.share-hint{text-align:center;font-size:11px;color:#bbb;padding:20px 0 8px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>CEO vs HR 人力决策模拟器</h1>
+  <p>拖动滑块，用数据判断谁说得对</p>
+</div>
+
+<div class="container">
+
+  <!-- VS -->
+  <div class="versus">
+    <div class="side side-ceo">
+      <div class="side-badge badge-ceo">CEO</div>
+      <div class="side-claim">"人太多，利润薄，必须裁！"</div>
+      <div class="sc">
+        <div class="sh"><span class="sn">裁员比例</span><span><span class="sv" id="v-cut">20</span><span class="su">%</span></span></div>
+        <input type="range" min="5" max="60" step="5" value="20" id="s-cut" oninput="update()">
+      </div>
+      <div class="sc">
+        <div class="sh"><span class="sn">目标利润率</span><span><span class="sv" id="v-ctarget">20</span><span class="su">%</span></span></div>
+        <input type="range" min="5" max="50" step="5" value="20" id="s-ctarget" oninput="update()">
+      </div>
+    </div>
+    <div class="side side-hr">
+      <div class="side-badge badge-hr">HR</div>
+      <div class="side-claim">"利用率超负荷，加人提效！"</div>
+      <div class="sc">
+        <div class="sh"><span class="sn">新增招聘</span><span><span class="sv" id="v-add">10</span><span class="su">人</span></span></div>
+        <input type="range" min="0" max="60" step="5" value="10" id="s-add" oninput="update()">
+      </div>
+      <div class="sc">
+        <div class="sh"><span class="sn">效能提升</span><span><span class="sv" id="v-eff">15</span><span class="su">%</span></span></div>
+        <input type="range" min="0" max="40" step="5" value="15" id="s-eff" oninput="update()">
+      </div>
+    </div>
+  </div>
+
+  <!-- Base -->
+  <div class="base-card">
+    <div class="section-label">当前企业状态</div>
+    <div class="base-grid">
+      <div class="sc">
+        <div class="sh"><span class="sn">在岗人数</span><span><span class="sv" id="v-hc">80</span><span class="su">人</span></span></div>
+        <input type="range" min="20" max="300" step="10" value="80" id="s-hc" oninput="update()">
+      </div>
+      <div class="sc">
+        <div class="sh"><span class="sn">人均产值</span><span><span class="sv" id="v-rev">30</span><span class="su">万</span></span></div>
+        <input type="range" min="10" max="100" step="5" value="30" id="s-rev" oninput="update()">
+      </div>
+      <div class="sc">
+        <div class="sh"><span class="sn">当前利用率</span><span><span class="sv" id="v-util">75</span><span class="su">%</span></span></div>
+        <input type="range" min="30" max="100" step="5" value="75" id="s-util" oninput="update()">
+      </div>
+      <div class="sc">
+        <div class="sh"><span class="sn">固定成本/年</span><span><span class="sv" id="v-fixed">200</span><span class="su">万</span></span></div>
+        <input type="range" min="50" max="800" step="50" value="200" id="s-fixed" oninput="update()">
+      </div>
+    </div>
+  </div>
+
+  <!-- Verdict -->
+  <div id="verdict" class="verdict v-tie">
+    <div class="v-title" id="verdict-title">计算中...</div>
+    <div class="v-body" id="verdict-body"></div>
+  </div>
+
+  <!-- Metrics -->
+  <div class="metrics">
+    <div class="mc"><div class="ml">基准利润</div><div class="mv" id="m-bp">—</div><div class="ms" id="m-bm">万元</div></div>
+    <div class="mc" id="mc-ceo"><div class="ml">CEO裁员后利润</div><div class="mv" id="m-cp" style="color:#c0392b">—</div><div class="ms" id="m-cm">万元</div></div>
+    <div class="mc" id="mc-hr"><div class="ml">HR增招后利润</div><div class="mv" id="m-hp" style="color:#1a5fa8">—</div><div class="ms" id="m-hm">万元</div></div>
+    <div class="mc" id="mc-win"><div class="ml">数据裁决</div><div class="mv" id="m-win" style="font-size:14px">—</div><div class="ms" id="m-win-sub">—</div></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab on" onclick="switchTab('kpi')">指标对比</div>
+    <div class="tab" onclick="switchTab('visual')">可视化</div>
+    <div class="tab" onclick="switchTab('conclusion')">结论</div>
+  </div>
+
+  <!-- KPI Panel -->
+  <div class="panel on" id="panel-kpi">
+    <div class="kpi-wrap">
+      <table class="kpi-table">
+        <thead><tr>
+          <th>指标</th>
+          <th>基准</th>
+          <th style="color:#c0392b">CEO</th>
+          <th style="color:#1a5fa8">HR</th>
+          <th>信号</th>
+        </tr></thead>
+        <tbody id="kpi-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Visual Panel -->
+  <div class="panel" id="panel-visual">
+    <div class="profit-compare">
+      <div class="section-label">净利润对比</div>
+      <div id="profit-bars"></div>
+    </div>
+    <div class="bar-chart">
+      <div class="section-label">利用率警戒线</div>
+      <div id="util-bars"></div>
+      <div class="util-legend">
+        <span class="ul-item"><span class="ul-dot" style="background:#f0c040"></span>注意区 80%</span>
+        <span class="ul-item"><span class="ul-dot" style="background:#e05050"></span>危险区 90%</span>
+      </div>
+    </div>
+    <div class="waterfall">
+      <div class="section-label">成本拆解瀑布</div>
+      <div id="waterfall-rows"></div>
+    </div>
+  </div>
+
+  <!-- Conclusion Panel -->
+  <div class="panel" id="panel-conclusion">
+    <div class="conclusion-card" id="conclusion-content"></div>
+  </div>
+
+  <!-- Task -->
+  <div class="task-card">
+    <div class="task-title">课堂任务 — 截图提交</div>
+    <div class="task-item">把利用率调到 85%，裁员 30%，观察系统警告</div>
+    <div class="task-item">找到让 HR 方案胜出的参数组合</div>
+    <div class="task-item">找到让 CEO 方案胜出的参数组合</div>
+    <div class="task-item">截图"结论"页，写下你的判断理由</div>
+  </div>
+
+  <div class="share-hint">在浏览器中打开效果最佳 · 支持微信内置浏览器</div>
+
+</div>
+
+<script>
+const AVG_SAL=6,BEN=0.35,REC=0.5,MKT=0.08,UTIL_W=80,UTIL_D=90;
+
+function gv(id){return parseFloat(document.getElementById(id).value)}
+function sv(id,v){const el=document.getElementById(id);if(el)el.textContent=v}
+function fmt(v,d=1){return(v<0?'-¥':'¥')+Math.abs(v).toFixed(d)+'万'}
+function pct(v){return Math.round(v)+'%'}
+
+function calcS(hc,util,revPP,fixed){
+  const effHc=hc*(util/100);
+  const rev=effHc*revPP;
+  const hr=hc*AVG_SAL*(1+BEN);
+  const varC=rev*MKT;
+  const total=hr+fixed+varC;
+  const profit=rev-total;
+  const margin=rev>0?profit/rev*100:0;
+  return{hc,util,rev,hr,varC,total,profit,margin,effPP:hc>0?rev/hc:0,costPP:hc>0?total/hc:0};
+}
+
+function update(){
+  const hc=gv('s-hc'),rev=gv('s-rev'),util=gv('s-util'),fixed=gv('s-fixed');
+  const cut=gv('s-cut')/100,add=gv('s-add'),eff=gv('s-eff')/100;
+  sv('v-cut',gv('s-cut'));sv('v-ctarget',gv('s-ctarget'));
+  sv('v-add',add);sv('v-eff',gv('s-eff'));
+  sv('v-hc',hc);sv('v-rev',rev);sv('v-util',util);sv('v-fixed',fixed);
+
+  const base=calcS(hc,util,rev,fixed);
+  const ceoHC=Math.max(1,Math.round(hc*(1-cut)));
+  const ceoUtil=Math.min(100,util*(hc/ceoHC)*0.9);
+  const ceo=calcS(ceoHC,ceoUtil,rev,fixed);
+  const hrHC=hc+add;
+  const hrUtil=Math.min(100,util*hc/hrHC);
+  const hr=calcS(hrHC,hrUtil,rev*(1+eff),fixed);
+
+  sv('m-bp',fmt(base.profit));
+  sv('m-bm','利润率 '+pct(base.margin));
+  sv('m-cp',fmt(ceo.profit));
+  sv('m-cm','利润率 '+pct(ceo.margin));
+  sv('m-hp',fmt(hr.profit));
+  sv('m-hm','利润率 '+pct(hr.margin));
+
+  const burnout=ceoUtil>=UTIL_D;
+  const ceoWins=!burnout&&ceo.profit>hr.profit&&ceo.profit>base.profit;
+  const hrWins=hr.profit>ceo.profit&&hr.profit>=base.profit;
+  const winner=ceo.profit>hr.profit?'CEO':'HR';
+
+  const winEl=document.getElementById('mc-win');
+  if(burnout){winEl.style.borderColor='#f5a0a0';winEl.style.background='#fff5f5';}
+  else if(ceoWins){winEl.style.borderColor='#f5b5b0';winEl.style.background='#fff8f8';}
+  else{winEl.style.borderColor='#a8c8f5';winEl.style.background='#f5f9ff';}
+  sv('m-win',burnout?'⚠ 过载风险':winner+' 胜出');
+  sv('m-win-sub',burnout?'裁后利用率'+pct(ceoUtil):fmt(Math.max(ceo.profit,hr.profit)));
+
+  // Verdict
+  const vd=document.getElementById('verdict');
+  const vt=document.getElementById('verdict-title');
+  const vb=document.getElementById('verdict-body');
+  if(burnout){
+    vd.className='verdict v-warn';
+    vt.textContent='⚠ CEO 方案存在过载风险';
+    vb.textContent='裁员后利用率升至 '+pct(ceoUtil)+'，超过危险线 90%。剩余员工过载→质量下降→客户流失→二次危机。数据支持 HR 先提效。';
+  } else if(ceoWins){
+    vd.className='verdict v-ceo';
+    vt.textContent='数据支持 CEO：精简可提升利润';
+    vb.textContent='裁员后利润 '+fmt(ceo.profit)+'，利润率升至 '+pct(ceo.margin)+'，利用率 '+pct(ceoUtil)+' 在安全区间。但注意：固定成本摊薄效果减弱，人均成本反而从 '+fmt(base.costPP)+' 升至 '+fmt(ceo.costPP)+'。';
+  } else if(hrWins){
+    vd.className='verdict v-hr';
+    vt.textContent='数据支持 HR：扩招+提效更优';
+    vb.textContent='HR 方案利润 '+fmt(hr.profit)+'，优于裁员的 '+fmt(ceo.profit)+'。增招摊薄了利用率压力，效能提升带来更高营收 '+fmt(hr.rev)+'。';
+  } else {
+    vd.className='verdict v-tie';
+    vt.textContent='两方案接近——执行质量是关键';
+    vb.textContent='CEO: '+fmt(ceo.profit)+' vs HR: '+fmt(hr.profit)+'。差距不大，关键看：裁员后人均产值能否维持？效能提升能否真正兑现？';
+  }
+
+  renderKPI(base,ceo,hr,ceoUtil,hrUtil);
+  renderVisual(base,ceo,hr,ceoUtil,hrUtil,fixed);
+  renderConclusion(base,ceo,hr,ceoUtil,burnout,ceoWins,hrWins,cut,add,eff);
+}
+
+function pill(s){
+  if(s==='ok')return'<span class="pill pill-ok">健康</span>';
+  if(s==='warn')return'<span class="pill pill-warn">注意</span>';
+  return'<span class="pill pill-bad">危险</span>';
+}
+
+function renderKPI(base,ceo,hr,cu,hu){
+  const rows=[
+    {n:'在岗人数（人）',b:base.hc,c:ceo.hc,h:hr.hc},
+    {n:'利用率',b:pct(base.util),c:pct(cu),h:pct(hu),utilRow:true,cv:cu,hv:hu},
+    {n:'人均产值（万）',b:base.effPP.toFixed(1),c:ceo.effPP.toFixed(1),h:hr.effPP.toFixed(1)},
+    {n:'人均成本（万）',b:base.costPP.toFixed(1),c:ceo.costPP.toFixed(1),h:hr.costPP.toFixed(1),inverted:true},
+    {n:'营业收入（万）',b:base.rev.toFixed(0),c:ceo.rev.toFixed(0),h:hr.rev.toFixed(0)},
+    {n:'净利润（万）',b:base.profit.toFixed(1),c:ceo.profit.toFixed(1),h:hr.profit.toFixed(1),profitRow:true},
+    {n:'利润率',b:pct(base.margin),c:pct(ceo.margin),h:pct(hr.margin)},
+  ];
+  let html='';
+  rows.forEach(r=>{
+    let sig='';
+    if(r.utilRow){sig=r.cv>=UTIL_D?pill('bad'):r.cv>=UTIL_W?pill('warn'):pill('ok');}
+    else if(r.profitRow){const cv=parseFloat(r.c),hv=parseFloat(r.h);const best=Math.max(cv,hv);sig=best>0?pill('ok'):best>-50?pill('warn'):pill('bad');}
+    const better=(cv,hv)=>{const cn=parseFloat(cv),hn=parseFloat(hv);if(r.inverted){if(cn<hn)return'<span style="color:#c0392b;font-size:10px">CEO↓</span>';if(hn<cn)return'<span style="color:#1a5fa8;font-size:10px">HR↓</span>';return'<span style="color:#aaa;font-size:10px">-</span>';}else{if(cn>hn)return'<span style="color:#c0392b;font-size:10px">CEO↑</span>';if(hn>cn)return'<span style="color:#1a5fa8;font-size:10px">HR↑</span>';return'<span style="color:#aaa;font-size:10px">-</span>';}};
+    html+=`<tr><td>${r.n}</td><td>${r.b}</td><td style="color:#c0392b">${r.c}</td><td style="color:#1a5fa8">${r.h}</td><td>${sig||better(r.c,r.h)}</td></tr>`;
+  });
+  document.getElementById('kpi-body').innerHTML=html;
+}
+
+function renderVisual(base,ceo,hr,cu,hu,fixed){
+  // Profit bars
+  const profits=[
+    {l:'当前基准',v:base.profit,c:'#888'},
+    {l:'CEO裁员',v:ceo.profit,c:'#c0392b'},
+    {l:'HR增招',v:hr.profit,c:'#1a5fa8'},
+  ];
+  const maxAbs=Math.max(...profits.map(p=>Math.abs(p.v)),1);
+  const midPct=50;
+  let pbHtml='';
+  profits.forEach(p=>{
+    const ratio=Math.abs(p.v)/maxAbs*45;
+    const isNeg=p.v<0;
+    const left=isNeg?midPct-ratio:midPct;
+    pbHtml+=`<div class="pc-row">
+      <div class="pc-label"><span class="pc-name">${p.l}</span><span class="pc-val" style="color:${p.v<0?'#c0392b':p.c}">${fmt(p.v)}</span></div>
+      <div class="pc-track">
+        <div class="pc-fill" style="width:${ratio}%;left:${left}%;background:${isNeg?'#e05050':p.c};position:absolute;top:0;bottom:0"></div>
+        <div class="zero-line" style="left:${midPct}%"></div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('profit-bars').innerHTML=pbHtml;
+
+  // Util bars
+  const utils=[
+    {l:'当前',v:base.util,c:'#888'},
+    {l:'CEO裁后',v:cu,c:cu>=UTIL_D?'#e05050':cu>=UTIL_W?'#f0c040':'#c0392b'},
+    {l:'HR增招后',v:hu,c:'#1a5fa8'},
+  ];
+  let ubHtml='';
+  utils.forEach(u=>{
+    const pctVal=Math.min(u.v,100);
+    ubHtml+=`<div class="bar-row">
+      <div class="bar-label"><span>${u.l}</span><span style="font-weight:600;color:${u.v>=UTIL_D?'#e05050':u.v>=UTIL_W?'#c08000':'#333'}">${pct(u.v)}</span></div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${pctVal}%;background:${u.c}"></div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('util-bars').innerHTML=ubHtml;
+
+  // Waterfall
+  const maxRev=Math.max(base.rev,ceo.rev,hr.rev,1);
+  const wfItems=[
+    {l:'营收',v:base.rev,c:'#2d8a55'},
+    {l:'人力成本',v:-base.hr,c:'#e05050'},
+    {l:'固定成本',v:-fixed,c:'#c08000'},
+    {l:'营销成本',v:-base.varC,c:'#d05010'},
+    {l:'净利润',v:base.profit,c:base.profit>=0?'#1a5fa8':'#c0392b'},
+  ];
+  let wfHtml='';
+  wfItems.forEach(w=>{
+    const width=Math.abs(w.v)/maxRev*80;
+    const isNeg=w.v<0;
+    wfHtml+=`<div class="wf-row">
+      <span class="wf-label">${w.l}</span>
+      <div class="wf-bar-wrap">
+        <div class="wf-bar" style="width:${width}%;background:${w.c};left:${isNeg?'0':'0'}">
+          ${fmt(w.v,0)}
+        </div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('waterfall-rows').innerHTML=wfHtml;
+}
+
+function renderConclusion(base,ceo,hr,cu,burnout,ceoWins,hrWins,cut,add,eff){
+  const items=[];
+  items.push({icon:'icon-both',label:'核心矛盾',body:'CEO 看到利润率低（'+pct(base.margin)+'）；HR 看到利用率高（'+pct(base.util)+'）。两个都是真实数据，但根因不同，解法也不同。'});
+  if(burnout){
+    items.push({icon:'icon-hr',label:'HR 数据支撑',body:'裁员后利用率 '+pct(cu)+' 超过危险线 90%。过载团队将产生质量危机→客户投诉→营收下滑，引发第二轮成本危机，实际损失远超节省的人力成本。'});
+    items.push({icon:'icon-ceo',label:'给 CEO 的建议',body:'利润率低的真因是人均产值（'+fmt(base.effPP)+'）偏低，而非人数过多。应通过提价、产品结构优化、拓展高客单价业务来增收，而非降低团队战斗力。'});
+  } else if(ceoWins){
+    items.push({icon:'icon-ceo',label:'CEO 部分正确',body:'精简 '+pct(cut*100)+' 后利润率升至 '+pct(ceo.margin)+'。但注意：固定成本 '+fmt(base.total-base.hr-base.varC)+'万 摊薄到更少人头，人均成本反而从 '+fmt(base.costPP)+' 升至 '+fmt(ceo.costPP)+'。'});
+    items.push({icon:'icon-hr',label:'HR 的风险提示',body:'裁员节省人力，但营收同步下降 '+fmt(base.rev-ceo.rev)+' 万。若客户服务质量下滑，营收损失可能超过成本节省。建议配套岗位职责重新分配。'});
+  } else {
+    items.push({icon:'icon-hr',label:'HR 数据支撑',body:'增招 '+add+' 人+效能提升 '+pct(eff*100)+' 后，利润 '+fmt(hr.profit)+' 优于裁员方案 '+fmt(ceo.profit)+'。利用率降至 '+pct(hr.util)+'，团队可持续性更强。'});
+    items.push({icon:'icon-ceo',label:'CEO 的合理关切',body:'扩招增加固定人力成本，效能提升 '+pct(eff*100)+' 必须有具体抓手（工具升级/流程优化/培训激励），不能只是假设。'});
+  }
+  items.push({icon:'icon-both',label:'董事会共识',body:'设定人效红线（人均产值≥'+fmt(base.effPP*1.1)+'）+ 利用率上限（≤80%）作为决策依据，每季度复盘，用数据替代直觉博弈。'});
+  const html='<div class="c-title">董事会级分析结论</div>'+items.map(it=>`<div class="c-row"><div class="c-icon ${it.icon}"></div><div class="c-content"><span class="c-label">${it.label}：</span>${it.body}</div></div>`).join('');
+  document.getElementById('conclusion-content').innerHTML=html;
+}
+
+function switchTab(id){
+  document.querySelectorAll('.tab').forEach((t,i)=>{const ids=['kpi','visual','conclusion'];t.classList.toggle('on',ids[i]===id)});
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.getElementById('panel-'+id).classList.add('on');
+}
+
+update();
+</script>
+</body>
+</html>
